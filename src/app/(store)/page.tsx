@@ -22,7 +22,7 @@ const SHOWCASE: Record<string, { image?: string; position?: string }> = {
 };
 
 /**
- * Homepage as a collection launch: the hero film, a short introduction, then full-bleed sections —
+ * Homepage as a collection launch: the hero film, then full-bleed sections —
  * one per piece (01 / 05 …), then the styled corner and Atmosfere Spaces. No product grids.
  */
 export default async function Home() {
@@ -39,35 +39,6 @@ export default async function Home() {
     <>
       {/* Hero: scroll-scrubbed walk through a home */}
       <HeroScroll />
-
-      {/* Introduction + index of the collection */}
-      <section className="container-lux grid gap-12 py-24 md:py-32 lg:grid-cols-12 lg:gap-16">
-        <div className="lg:col-span-7">
-          <p className="eyebrow">The first collection</p>
-          <h2 className="display mt-5 text-[clamp(2.75rem,6vw,5.5rem)]">
-            {collection.length === 5 ? "Five" : collection.length} pieces.
-            <br />
-            Made to order.
-          </h2>
-        </div>
-        <div className="lg:col-span-5 lg:pt-4">
-          <p className="text-stone-600 font-light leading-relaxed">
-            A small, considered collection from the designers behind Atmosfere Spaces. Each piece is made for you, in the wood, polish and fabric you
-            choose.
-          </p>
-          <ol className="mt-8 border-t border-stone-200">
-            {collection.map((p, i) => (
-              <li key={p.id} className="border-b border-stone-200">
-                <a href={`#piece-${i + 1}`} className="group flex items-baseline gap-5 py-3.5">
-                  <span className="w-7 text-[0.65rem] tracking-[0.24em] text-stone-400">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="flex-1 font-display text-xl transition-transform duration-500 group-hover:translate-x-1">{p.name}</span>
-                  <ArrowRight size={14} className="rotate-90 text-stone-400 transition-colors group-hover:text-ink" />
-                </a>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
 
       {/* Full-bleed: every piece fills the screen; each new one slides up over the last */}
       <div>
