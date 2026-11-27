@@ -188,23 +188,32 @@ export function VibeJourney({
           </div>
         </div>
 
-        {/* Opening and ending cards (wide view) */}
+        {/* Soft shade in the bottom-left corner only, behind the opening / ending text */}
+        <span
+          aria-hidden
+          className={cx(
+            "pointer-events-none absolute bottom-0 left-0 h-[55%] w-[70%] bg-[radial-gradient(ellipse_at_bottom_left,rgba(40,28,16,0.42),rgba(40,28,16,0)_68%)] transition-opacity duration-700",
+            active === 0 || ending ? "opacity-100" : "opacity-0",
+          )}
+        />
+
+        {/* Opening and ending text (wide view) */}
         <div
           className={cx(
-            "absolute bottom-5 left-[var(--gutter)] w-[min(24rem,calc(100%-2*var(--gutter)))] rounded-[18px] bg-ivory/90 p-5 shadow-[0_30px_60px_-30px_rgba(43,40,37,0.45)] backdrop-blur-md transition-[opacity,transform] duration-700 ease-lux md:bottom-8 md:p-7",
+            "absolute bottom-7 left-[var(--gutter)] w-[min(26rem,calc(100%-2*var(--gutter)))] text-ivory [text-shadow:0_1px_14px_rgba(40,28,16,0.55),0_0_2px_rgba(40,28,16,0.35)] transition-[opacity,transform] duration-700 ease-lux md:bottom-10",
             active === 0 || ending ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0",
           )}
         >
-          <p className="eyebrow">Shop by Vibe</p>
-          <h2 className="display mt-3 text-[clamp(1.75rem,2.6vw,2.5rem)]">{corner.name}</h2>
-          {corner.tagline && <p className="mt-2 text-sm text-stone-600 font-light">{corner.tagline}</p>}
+          <p className="eyebrow !text-ivory">Shop by Vibe</p>
+          <h2 className="display mt-3 text-[clamp(2.25rem,4vw,3.75rem)]">{corner.name}</h2>
+          {corner.tagline && <p className="mt-2 text-sm md:text-base">{corner.tagline}</p>}
           {ending ? (
-            <Link href={`/vibes/${corner.slug}`} className="btn btn-dark mt-5 !min-h-11">
+            <Link href={`/vibes/${corner.slug}`} className="btn btn-light mt-6 !min-h-11 [text-shadow:none]">
               Shop the entire corner <ArrowRight size={14} />
             </Link>
           ) : (
-            <p className="mt-6 flex items-center gap-3 text-[0.68rem] tracking-[0.22em] uppercase text-stone-600">
-              <span className="h-px w-10 bg-stone-400" /> Scroll to step into the corner
+            <p className="mt-6 flex items-center gap-3 text-[0.68rem] tracking-[0.22em] uppercase">
+              <span className="h-px w-10 bg-ivory" /> Scroll to step into the corner
             </p>
           )}
         </div>
