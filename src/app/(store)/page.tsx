@@ -2,17 +2,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getCorners, getProducts } from "@/lib/data";
-import { VibeGrid } from "@/components/home/VibeGrid";
 import { HeroScroll } from "@/components/home/HeroScroll";
 import { cx, img, inr } from "@/lib/utils";
 
 const SPACES = "https://images.unsplash.com/photo-1564078516393-cf04bd966897";
 const COLLECTION_SIZE = 5;
-const TONES = ["bg-ivory", "bg-[#efeae2]", "bg-stone-100/60"];
 
 /**
- * Homepage as a collection launch: the hero film, then each piece of the first collection in its own
- * full section (01 / 05 …), then Shop by Vibe. No product grids.
+ * Homepage as a collection launch: the hero film, a short introduction, then full-bleed sections —
+ * one per piece (01 / 05 …), then the styled corner and Atmosfere Spaces. No product grids.
  */
 export default async function Home() {
   const [products, corners] = await Promise.all([getProducts({ limit: 40 }), getCorners()]);
@@ -22,6 +20,7 @@ export default async function Home() {
   const fill = products.filter((p) => p.is_demo && p.category?.slug === "lighting");
   const collection = [...real, ...fill].slice(0, COLLECTION_SIZE);
   const total = String(collection.length).padStart(2, "0");
+  const vibe = corners[0];
 
   return (
     <>
@@ -57,105 +56,87 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* One full section per piece */}
-      {collection.map((p, i) => {
-        const flip = i % 2 === 1;
-        return (
-          <section key={p.id} id={`piece-${i + 1}`} className={cx("scroll-mt-[var(--header-height)]", TONES[i % TONES.length])}>
-            <div className="container-lux grid items-center gap-10 py-16 md:py-24 lg:min-h-[92svh] lg:grid-cols-12 lg:gap-16">
-              <Link
-                href={`/products/${p.slug}`}
-                className={cx("group relative block aspect-[4/3] overflow-hidden rounded-[18px] bg-stone-100 lg:col-span-7 lg:aspect-auto lg:h-[min(72svh,760px)]", flip && "lg:order-2")}
-              >
-                <Image
-                  src={img(p.images[0], 2000)}
-                  alt={p.name}
-                  fill
-                  sizes="(min-width:1024px) 58vw, 100vw"
-                  className="object-cover transition-transform duration-[1600ms] ease-lux group-hover:scale-[1.04]"
-                />
-              </Link>
-
-              <div className={cx("lg:col-span-5", flip ? "lg:order-1 lg:pr-6" : "lg:pl-6")}>
-                <p className="flex items-center gap-4 text-[0.68rem] tracking-[0.28em] uppercase text-stone-600">
-                  <span className="font-display text-2xl tracking-normal text-ink">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="h-px w-10 bg-stone-400" />
-                  <span>{total}</span>
-                </p>
-                {p.category && <p className="eyebrow mt-8">{p.category.name}</p>}
-                <h3 className="display mt-4 text-[clamp(2.5rem,4.6vw,4.25rem)]">{p.name}</h3>
-                {p.short_description && <p className="mt-6 max-w-md text-stone-600 font-light leading-relaxed">{p.short_description}</p>}
-
-                <dl className="mt-8 max-w-md divide-y divide-stone-400/30 border-y border-stone-400/30 text-sm">
-                  {(
-                    [
-                      ["Materials", p.materials],
-                      ["Size", p.dimensions],
-                    ] as const
-                  )
-                    .filter(([, v]) => v)
-                    .map(([k, v]) => (
-                      <div key={k} className="flex gap-6 py-3">
-                        <dt className="w-24 shrink-0 text-[0.65rem] tracking-[0.2em] uppercase text-stone-600">{k}</dt>
-                        <dd className="font-light">{v}</dd>
-                      </div>
-                    ))}
-                </dl>
-
-                <div className="mt-10 flex flex-wrap items-center gap-6">
-                  <Link href={`/products/${p.slug}`} className="btn btn-dark">
-                    Discover the piece <ArrowRight size={14} />
-                  </Link>
-                  <span className="font-display text-2xl">{p.is_coming_soon ? "Coming soon" : inr(p.price)}</span>
-                </div>
+      {/* Full-bleed: every piece fills the screen; each new one slides up over the last */}
+      <div>
+        {collection.map((p, i) => (
+          <section key={p.id} id={`piece-${i + 1}`} className="sticky top-0 h-[100svh] overflow-hidden bg-stone-100">
+            <Image src={img(p.images[0], 2400)} alt={p.name} fill sizes="100vw" className="object-cover" />
+            <Panel side={i % 2 ? "right" : "left"}>
+              <p className="flex items-center gap-4 text-[0.68rem] tracking-[0.28em] uppercase text-stone-600">
+                <span className="font-display text-2xl tracking-normal text-ink">{String(i + 1).padStart(2, "0")}</span>
+                <span className="h-px w-10 bg-stone-400" />
+                <span>{total}</span>
+                {p.category && <span className="ml-auto text-accent">{p.category.name}</span>}
+              </p>
+              <h3 className="display mt-5 text-[clamp(2rem,3.6vw,3.5rem)]">{p.name}</h3>
+              {p.short_description && <p className="mt-3 text-sm text-stone-600 font-light leading-relaxed md:text-base">{p.short_description}</p>}
+              {p.dimensions && <p className="mt-3 hidden text-xs tracking-[0.08em] text-stone-600 sm:block">{p.dimensions}</p>}
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+                <Link href={`/products/${p.slug}`} className="btn btn-dark">
+                  Discover the piece <ArrowRight size={14} />
+                </Link>
+                <span className="font-display text-2xl">{p.is_coming_soon ? "Coming soon" : inr(p.price)}</span>
               </div>
-            </div>
+            </Panel>
           </section>
-        );
-      })}
+        ))}
 
-      {/* Shop by Vibe */}
-      {corners.length > 0 && (
-        <section className="container-lux py-24 md:py-32">
-          <div className="grid items-end gap-6 md:grid-cols-12">
-            <div className="md:col-span-7">
+        {/* Shop by Vibe, full-bleed */}
+        {vibe && (
+          <section className="sticky top-0 h-[100svh] overflow-hidden bg-stone-100">
+            <Image src={img(vibe.image, 2400)} alt={`${vibe.name} corner`} fill sizes="100vw" className="object-cover" />
+            <Panel side="left">
               <p className="eyebrow">Shop by Vibe</p>
-              <h2 className="display mt-4 text-[clamp(2.25rem,4.5vw,4rem)]">One piece, styled four ways.</h2>
-            </div>
-            <div className="md:col-span-5 md:pb-2">
-              <p className="text-stone-600 font-light">Corners designed by our studio. Hover a mood to see it, then shop the complete look or just the pieces you love.</p>
-              <Link href="/vibes" className="link-underline mt-5">
-                All vibes <ArrowRight size={14} />
-              </Link>
-            </div>
-          </div>
-          <div className="mt-14">
-            <VibeGrid corners={corners} />
-          </div>
-        </section>
-      )}
+              <h3 className="display mt-4 text-[clamp(2rem,3.6vw,3.5rem)]">{vibe.name}</h3>
+              {vibe.tagline && <p className="mt-3 text-sm text-stone-600 font-light leading-relaxed md:text-base">{vibe.tagline}</p>}
+              <p className="mt-3 text-xs tracking-[0.08em] text-stone-600">
+                A corner designed by our studio · {vibe.items?.length ?? 0} piece{(vibe.items?.length ?? 0) === 1 ? "" : "s"} to shop
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-5">
+                <Link href={`/vibes/${vibe.slug}`} className="btn btn-dark">
+                  Shop the corner <ArrowRight size={14} />
+                </Link>
+                {corners.length > 1 && (
+                  <Link href="/vibes" className="link-underline">
+                    All vibes <ArrowRight size={14} />
+                  </Link>
+                )}
+              </div>
+            </Panel>
+          </section>
+        )}
 
-      {/* Spaces CTA */}
-      <section className="container-lux pb-24 md:pb-32">
-        <div className="grid overflow-hidden rounded-[18px] bg-stone-100 md:grid-cols-2">
-          <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[420px]">
-            <Image src={img(SPACES, 1600)} alt="An interior designed by Atmosfere Spaces" fill sizes="(min-width:768px) 50vw, 100vw" className="object-cover" />
-          </div>
-          <div className="flex flex-col justify-center gap-6 p-10 md:p-16">
-            <h2 className="display text-[clamp(2.25rem,4vw,3.5rem)]">
-              Want the whole room
-              <br />
-              done for you?
-            </h2>
-            <p className="max-w-sm text-stone-600 font-light">
-              Atmosfere Spaces designs and builds turnkey interiors for homes and workplaces — the same team that curates this shop.
+        {/* Atmosfere Spaces, full-bleed */}
+        <section className="sticky top-0 h-[100svh] overflow-hidden bg-stone-100">
+          <Image src={img(SPACES, 2400)} alt="An interior designed by Atmosfere Spaces" fill sizes="100vw" className="object-cover" />
+          <Panel side="right">
+            <p className="eyebrow">Atmosfere Spaces</p>
+            <h3 className="display mt-4 text-[clamp(2rem,3.6vw,3.5rem)]">Want the whole room done for you?</h3>
+            <p className="mt-3 text-sm text-stone-600 font-light leading-relaxed md:text-base">
+              Our studio designs and builds turnkey interiors for homes and workplaces — the same team behind this collection.
             </p>
-            <a href="https://www.atmosfere.in/spaces" className="btn btn-dark self-start">
+            <a href="https://www.atmosfere.in/spaces" className="btn btn-dark mt-6">
               Discover Atmosfere Spaces <ArrowRight size={14} />
             </a>
-          </div>
-        </div>
-      </section>
+          </Panel>
+        </section>
+      </div>
     </>
+  );
+}
+
+/** The light glass card that carries the text over a full-bleed photo. */
+function Panel({ side, children }: { side: "left" | "right"; children: React.ReactNode }) {
+  return (
+    <div className="container-lux relative flex h-full items-end pb-6 pt-[calc(var(--header-height)+1rem)] md:pb-12">
+      <div
+        className={cx(
+          "w-full max-w-[34rem] rounded-[18px] bg-ivory/90 p-6 shadow-[0_30px_60px_-30px_rgba(43,40,37,0.45)] backdrop-blur-md md:p-9",
+          side === "right" && "md:ml-auto",
+        )}
+      >
+        {children}
+      </div>
+    </div>
   );
 }
