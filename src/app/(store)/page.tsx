@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { getCorners, getProducts } from "@/lib/data";
 import { HeroScroll } from "@/components/home/HeroScroll";
 import { FullBleed } from "@/components/home/FullBleed";
+import { VibeJourney } from "@/components/home/VibeJourney";
 import { img, inr } from "@/lib/utils";
 
 const SPACES = "https://images.unsplash.com/photo-1564078516393-cf04bd966897";
@@ -40,31 +41,11 @@ export default async function Home() {
       {/* Hero: scroll-scrubbed walk through a home */}
       <HeroScroll />
 
+      {/* Shop by Vibe: scroll-driven camera move through one styled corner */}
+      {vibe && <VibeJourney corner={vibe} />}
+
       {/* Full-bleed: every piece fills the screen; each new one slides up over the last */}
       <div>
-        {/* Shop by Vibe, full-bleed */}
-        {vibe && (
-          <FullBleed first image={img(vibe.image, 2400)} alt={`${vibe.name} corner`} side="left">
-              <p className="eyebrow">Shop by Vibe</p>
-              <h3 className="display mt-4 text-[clamp(2rem,3.6vw,3.5rem)]">{vibe.name}</h3>
-              {vibe.tagline && <p className="mt-3 text-sm text-stone-600 font-light leading-relaxed md:text-base">{vibe.tagline}</p>}
-              <p className="mt-3 text-xs tracking-[0.08em] text-stone-600">
-                A corner designed by our studio · {vibe.items?.length ?? 0} piece{(vibe.items?.length ?? 0) === 1 ? "" : "s"} to shop
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-5">
-                <Link href={`/vibes/${vibe.slug}`} className="btn btn-dark">
-                  Shop the corner <ArrowRight size={14} />
-                </Link>
-                {corners.length > 1 && (
-                  <Link href="/vibes" className="link-underline">
-                    All vibes <ArrowRight size={14} />
-                  </Link>
-                )}
-              </div>
-          </FullBleed>
-        )}
-
-
         {collection.map((p, i) => (
           <FullBleed
             key={p.id}
@@ -73,6 +54,7 @@ export default async function Home() {
             position={SHOWCASE[p.slug]?.position}
             alt={p.name}
             side={i % 2 ? "left" : "right"}
+            first={i === 0}
           >
               <p className="flex items-center gap-4 text-[0.68rem] tracking-[0.28em] uppercase text-stone-600">
                 <span className="font-display text-2xl tracking-normal text-ink">{String(i + 1).padStart(2, "0")}</span>
