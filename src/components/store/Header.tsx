@@ -25,18 +25,25 @@ export function Header({ user }: { user: { name: string | null; isAdmin: boolean
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const [q, setQ] = useState("");
-  const [overHero, setOverHero] = useState(pathname === "/");
+  const [clear, setClear] = useState<"light" | "dark" | null>(pathname === "/" ? "light" : null);
 
   useEffect(() => {
     setMenu(false);
     setSearch(false);
   }, [pathname]);
 
-  // On the homepage the header floats transparent over the hero film, and turns solid once the film has scrolled past.
+  // On the homepage the header floats transparent over the hero film (light text) and over any section
+  // marked data-clear-header (dark text unless it says "light"); it is solid everywhere else.
   useEffect(() => {
-    const hero = pathname === "/" ? document.querySelector(".hero-scroll") : null;
-    if (!hero) return setOverHero(false);
-    const check = () => setOverHero(hero.getBoundingClientRect().bottom > 80);
+    const zones = pathname === "/" ? [...document.querySelectorAll<HTMLElement>(".hero-scroll, [data-clear-header]")] : [];
+    if (!zones.length) return setClear(null);
+    const check = () => {
+      const z = zones.find((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top <= 40 && r.bottom > 80;
+      });
+      setClear(!z ? null : z.dataset.clearHeader === "dark" ? "dark" : "light");
+    };
     check();
     window.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check);
@@ -45,14 +52,14 @@ export function Header({ user }: { user: { name: string | null; isAdmin: boolean
       window.removeEventListener("resize", check);
     };
   }, [pathname]);
-  const transparent = overHero && !menu && !search;
+  const transparent = !!clear && !menu && !search;
 
   return (
     <>
       <header
         className={cx(
           "sticky top-0 z-40 transition-[background-color,color,box-shadow] duration-500",
-          transparent ? "bg-transparent text-ivory" : "bg-ivory/95 text-ink backdrop-blur-md shadow-[0_1px_0_var(--color-stone-200)]",
+          transparent ? cx("bg-transparent", clear === "dark" ? "text-ink" : "text-ivory") : "bg-ivory/95 text-ink backdrop-blur-md shadow-[0_1px_0_var(--color-stone-200)]",
           pathname === "/" && "-mb-[var(--header-height)]",
         )}
       >

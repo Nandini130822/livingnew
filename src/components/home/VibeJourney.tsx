@@ -20,6 +20,9 @@ const EASE_MS = 190; // how softly the view follows the scroll
 const TRAVEL = 0.42; // share of each step spent moving; the rest holds on the piece
 
 type Frame = { s: number; x: number; y: number }; // scale and translation (px) of the camera layer
+/** Where a piece ends up on screen once the camera has settled on it, and its size (px). */
+type Spot = { x: number; y: number; rx: number; ry: number };
+export type Framing = { zoom: number; /** Size of the piece in % of the image. */ w: number; h: number };
 
 // Quick, decisive move with a soft start and landing.
 const glide = (t: number) => (t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2);
@@ -28,13 +31,13 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 export function VibeJourney({
   corner,
   ratio = 1246 / 1120,
-  zooms = {},
+  framing = {},
 }: {
   corner: VibeCorner;
   /** Width / height of the corner image. */
   ratio?: number;
-  /** How close the camera goes to each piece, by product slug (bigger pieces need less). Default 1.75. */
-  zooms?: Record<string, number>;
+  /** Per product slug: how close the camera goes (bigger pieces need less) and how big the piece is, for the focus highlight. */
+  framing?: Record<string, Framing>;
 }) {
   const stops = useMemo(() => (corner.items ?? []).filter((it) => it.product).slice(0, MAX_STOPS), [corner.items]);
   const steps = stops.length + 2; // wide opening + each piece + wide ending
@@ -43,6 +46,7 @@ export function VibeJourney({
   const camRef = useRef<HTMLDivElement>(null);
   const plateRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  const [spots, setSpots] = useState<Spot[]>([]);
 
   useEffect(() => {
     const section = sectionRef.current!;
@@ -70,21 +74,23 @@ export function VibeJourney({
       // The piece lands in the middle of the screen; its label sits small in the bottom corner.
       const aim = { x: W * 0.5, y: H * (phone ? 0.42 : 0.48) };
       const wide: Frame = { s: 1, x: 0, y: 0 };
+      const found: Spot[] = [];
       frames = [
         wide,
         ...stops.map((it) => {
-          const zoom = (zooms[it.product!.slug] ?? 1.6) * (phone ? 1.15 : 1);
+          const f = framing[it.product!.slug] ?? { zoom: 1.6, w: 22, h: 30 };
+          const zoom = f.zoom * (phone ? 1.15 : 1);
           const px = ox + (Number(it.x) / 100) * cover.w;
           const py = oy + (Number(it.y) / 100) * cover.h;
-          return {
-            s: zoom,
-            // Keep the photo covering the stage: never pan past its edges.
-            x: clamp(aim.x - zoom * px, W - zoom * (ox + cover.w), -zoom * ox),
-            y: clamp(aim.y - zoom * py, H - zoom * (oy + cover.h), -zoom * oy),
-          };
+          // Keep the photo covering the stage: never pan past its edges.
+          const x = clamp(aim.x - zoom * px, W - zoom * (ox + cover.w), -zoom * ox);
+          const y = clamp(aim.y - zoom * py, H - zoom * (oy + cover.h), -zoom * oy);
+          found.push({ x: x + zoom * px, y: y + zoom * py, rx: (f.w / 100) * cover.w * zoom * 0.5, ry: (f.h / 100) * cover.h * zoom * 0.5 });
+          return { s: zoom, x, y };
         }),
         wide,
       ];
+      setSpots(found);
       render(shown);
     }
 
@@ -135,14 +141,14 @@ export function VibeJourney({
       window.removeEventListener("resize", layout);
       window.removeEventListener("scroll", onScroll);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- zooms is a static config object
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- framing is a static config object
   }, [stops, ratio]);
 
   const ending = active === steps - 1;
   const stop = active > 0 && !ending ? stops[active - 1] : null;
 
   return (
-    <div ref={sectionRef} className="relative bg-stone-100" style={{ height: `${steps * STEP_VH + 100}vh` }}>
+    <div ref={sectionRef} data-clear-header="dark" className="relative bg-stone-100" style={{ height: `${steps * STEP_VH + 100}vh` }}>
       <div ref={stageRef} className="sticky top-0 h-[100svh] overflow-hidden">
         {/* The camera layer: everything inside moves and scales together */}
         <div ref={camRef} className="absolute inset-0 origin-top-left will-change-transform">
@@ -150,6 +156,25 @@ export function VibeJourney({
             <Image src={img(corner.image, 2400)} alt={`${corner.name} corner`} fill priority sizes="180vw" className="object-cover" />
           </div>
         </div>
+
+        {/* Focus: while the camera rests on a piece, everything around it softens and lightens, so the piece stands out */}
+        {stops.map((it, i) => {
+          const sp = spots[i];
+          if (!sp) return null;
+          const on = stop?.id === it.id;
+          const hole = `radial-gradient(ellipse ${(sp.rx * 1.75).toFixed(0)}px ${(sp.ry * 1.75).toFixed(0)}px at ${sp.x.toFixed(0)}px ${sp.y.toFixed(0)}px, transparent 58%, #000 100%)`;
+          return (
+            <div
+              key={it.id}
+              aria-hidden
+              className={cx(
+                "pointer-events-none absolute inset-0 bg-ivory/45 backdrop-blur-[5px] backdrop-saturate-[0.7] transition-opacity ease-lux",
+                on ? "opacity-100 delay-300 duration-[900ms]" : "opacity-0 duration-300",
+              )}
+              style={{ maskImage: hole, WebkitMaskImage: hole }}
+            />
+          );
+        })}
 
         {/* Opening and ending cards (wide view) */}
         <div

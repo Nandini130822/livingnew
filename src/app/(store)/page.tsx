@@ -3,15 +3,16 @@ import { ArrowRight } from "lucide-react";
 import { getCorners, getProducts } from "@/lib/data";
 import { HeroScroll } from "@/components/home/HeroScroll";
 import { FullBleed } from "@/components/home/FullBleed";
-import { VibeJourney } from "@/components/home/VibeJourney";
-import { img, inr } from "@/lib/utils";
+import { CollectionBento } from "@/components/home/CollectionBento";
+import { VibeJourney, type Framing } from "@/components/home/VibeJourney";
+import { img } from "@/lib/utils";
 import type { VibeCorner } from "@/lib/types";
 
 const SPACES = "https://images.unsplash.com/photo-1564078516393-cf04bd966897";
 const COLLECTION_SIZE = 5;
 
 /**
- * Wide photos for the homepage's full-screen sections. Stock placeholders (Pexels, free licence)
+ * Photos for the homepage collection grid. Stock placeholders (Pexels, free licence)
  * for pieces that don't have a wide photo of their own yet; `position` nudges the crop.
  * Remove an entry once the product has its own landscape photo.
  */
@@ -25,7 +26,7 @@ const SHOWCASE: Record<string, { image?: string; position?: string }> = {
 
 /**
  * The corner used for the homepage camera move, with its wide image and where each piece sits in it
- * (x / y in % of the image, zoom = how close the camera goes). Kept here until the corner's own
+ * (x / y = its centre in % of the image, w / h = its size in %, zoom = how close the camera goes). Kept here until the corner's own
  * image and dots are updated in Admin → Shop by Vibe.
  */
 const JOURNEY = {
@@ -33,11 +34,11 @@ const JOURNEY = {
   image: "/vibes/coastal-wide.webp",
   ratio: 1672 / 941,
   stops: {
-    "cane-chaise-lounge": { x: 54, y: 66, zoom: 1.2 },
-    "atelier-task-lamp": { x: 24, y: 44, zoom: 1.15 },
-    "console-frame-set": { x: 51, y: 26, zoom: 1.45 },
-    "marigold-linen-cushion": { x: 45, y: 62, zoom: 1.8 },
-  } as Record<string, { x: number; y: number; zoom: number }>,
+    "cane-chaise-lounge": { x: 54, y: 66, zoom: 1.2, w: 56, h: 50 },
+    "atelier-task-lamp": { x: 24, y: 47, zoom: 1.15, w: 15, h: 64 },
+    "console-frame-set": { x: 51, y: 24, zoom: 1.45, w: 35, h: 41 },
+    "marigold-linen-cushion": { x: 45, y: 63, zoom: 1.8, w: 15, h: 15 },
+  } as Record<string, { x: number; y: number } & Framing>,
 };
 
 function journeyCorner(corners: VibeCorner[]): VibeCorner | undefined {
@@ -50,8 +51,8 @@ function journeyCorner(corners: VibeCorner[]): VibeCorner | undefined {
 }
 
 /**
- * Homepage as a collection launch: the hero film, then full-bleed sections —
- * one per piece (01 / 05 …), then the styled corner and Atmosfere Spaces. No product grids.
+ * Homepage as a collection launch: the hero film, a scroll-driven walk through
+ * one styled corner, the whole collection in a single bento view, then Atmosfere Spaces.
  */
 export default async function Home() {
   const [products, corners] = await Promise.all([getProducts({ limit: 40 }), getCorners()]);
@@ -60,7 +61,6 @@ export default async function Home() {
   const real = products.filter((p) => !p.is_demo);
   const fill = products.filter((p) => p.is_demo && p.category?.slug === "lighting");
   const collection = [...real, ...fill].slice(0, COLLECTION_SIZE);
-  const total = String(collection.length).padStart(2, "0");
   const vibe = journeyCorner(corners);
 
   return (
@@ -69,40 +69,25 @@ export default async function Home() {
       <HeroScroll />
 
       {/* Shop by Vibe: scroll-driven camera move through one styled corner */}
-      {vibe && <VibeJourney corner={vibe} ratio={JOURNEY.ratio} zooms={Object.fromEntries(Object.entries(JOURNEY.stops).map(([k, v]) => [k, v.zoom]))} />}
+      {vibe && <VibeJourney corner={vibe} ratio={JOURNEY.ratio} framing={JOURNEY.stops} />}
 
-      {/* Full-bleed: every piece fills the screen; each new one slides up over the last */}
+      {/* The collection: all five pieces in one view */}
+      <section className="container-lux pb-10 pt-16 md:pb-14 md:pt-20">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 md:mb-10">
+          <div>
+            <p className="eyebrow">The first collection</p>
+            <h2 className="display mt-3 text-[clamp(2rem,4vw,3.5rem)]">{collection.length === 5 ? "Five" : collection.length} pieces. Made to order.</h2>
+          </div>
+          <Link href="/shop" className="link-underline">
+            View all <ArrowRight size={14} />
+          </Link>
+        </div>
+        <CollectionBento pieces={collection} photos={SHOWCASE} />
+      </section>
+
       <div>
-        {collection.map((p, i) => (
-          <FullBleed
-            key={p.id}
-            id={`piece-${i + 1}`}
-            image={img(SHOWCASE[p.slug]?.image ?? p.images[0], 2400)}
-            position={SHOWCASE[p.slug]?.position}
-            alt={p.name}
-            side={i % 2 ? "left" : "right"}
-            first={i === 0}
-          >
-              <p className="flex items-center gap-4 text-[0.68rem] tracking-[0.28em] uppercase text-stone-600">
-                <span className="font-display text-2xl tracking-normal text-ink">{String(i + 1).padStart(2, "0")}</span>
-                <span className="h-px w-10 bg-stone-400" />
-                <span>{total}</span>
-                {p.category && <span className="ml-auto text-accent">{p.category.name}</span>}
-              </p>
-              <h3 className="display mt-5 text-[clamp(2rem,3.6vw,3.5rem)]">{p.name}</h3>
-              {p.short_description && <p className="mt-3 text-sm text-stone-600 font-light leading-relaxed md:text-base">{p.short_description}</p>}
-              {p.dimensions && <p className="mt-3 hidden text-xs tracking-[0.08em] text-stone-600 sm:block">{p.dimensions}</p>}
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-                <Link href={`/products/${p.slug}`} className="btn btn-dark">
-                  Discover the piece <ArrowRight size={14} />
-                </Link>
-                <span className="font-display text-2xl">{p.is_coming_soon ? "Coming soon" : inr(p.price)}</span>
-              </div>
-          </FullBleed>
-        ))}
-
         {/* Atmosfere Spaces, full-bleed */}
-        <FullBleed image={img(SPACES, 2400)} alt="An interior designed by Atmosfere Spaces" side="left">
+        <FullBleed first image={img(SPACES, 2400)} alt="An interior designed by Atmosfere Spaces" side="left">
             <p className="eyebrow">Atmosfere Spaces</p>
             <h3 className="display mt-4 text-[clamp(2rem,3.6vw,3.5rem)]">Want the whole room done for you?</h3>
             <p className="mt-3 text-sm text-stone-600 font-light leading-relaxed md:text-base">
