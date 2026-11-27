@@ -36,14 +36,14 @@ export function CollectionBento({ pieces, photos = {} }: { pieces: Product[]; ph
               {String(i + 1).padStart(2, "0")}
             </span>
 
-            <span className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-[14px] bg-ivory/90 py-2.5 pl-4 pr-2.5 backdrop-blur-md md:inset-x-4 md:bottom-4">
+            {/* Name and price appear on hover, straight on the photo (always shown on touch screens) */}
+            <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/55 to-transparent transition-opacity duration-500 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100" />
+            <span className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 text-ivory transition-[opacity,transform] duration-500 ease-lux md:inset-x-5 md:bottom-5 [@media(hover:hover)]:translate-y-2 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100">
               <span className="min-w-0">
-                <span className={cx("block truncate font-display leading-tight", lead ? "text-lg md:text-2xl" : "text-sm md:text-lg")}>{p.name}</span>
-                <span className="block text-xs text-stone-600">{p.is_coming_soon ? "Coming soon" : inr(p.price)}</span>
+                <span className={cx("block truncate font-display leading-tight", lead ? "text-xl md:text-3xl" : "text-base md:text-xl")}>{p.name}</span>
+                <span className="mt-0.5 block text-xs text-ivory/85 md:text-sm">{p.is_coming_soon ? "Coming soon" : inr(p.price)}</span>
               </span>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-stone-200 transition-colors duration-500 group-hover:border-ink group-hover:bg-ink group-hover:text-ivory">
-                <ArrowUpRight size={15} />
-              </span>
+              <ArrowUpRight size={18} className="mb-1 shrink-0" />
             </span>
           </Link>
         );
