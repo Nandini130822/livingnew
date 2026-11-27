@@ -58,3 +58,26 @@ export const demoProducts: Product[] = rows.map((r, i) => {
     category: { name: cat.name, slug: cat.slug },
   };
 });
+
+// The launch chaise lounge, so the homepage corner walk can stop on it before the database is connected.
+demoProducts.unshift({
+  id: "p0",
+  name: "Cane Chaise Lounge",
+  slug: "cane-chaise-lounge",
+  short_description: "A sculpted solid-wood chaise lounge with a hand-woven cane seat.",
+  description:
+    "A full-length lounger shaped from solid wood, with flowing side panels that follow the body from headrest to footrest. The seat is hand-woven cane, which stays cool and breathes.",
+  category_id: "c1",
+  price: 4900,
+  compare_at_price: null,
+  stock: 10,
+  sku: "AT-FD-CL-01",
+  images: ["/products/chaise-lounge-1.jpg", "/products/chaise-lounge-2.jpg"],
+  materials: "Solid wood; hand-woven cane",
+  dimensions: "L 183 × W 75 × H 76 cm",
+  care: null,
+  is_active: true,
+  is_featured: true,
+  created_at: new Date(2026, 9, 31).toISOString(),
+  category: { name: "Furniture", slug: "furniture" },
+});
