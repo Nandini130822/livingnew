@@ -9,7 +9,8 @@ import type { VibeCorner } from "@/lib/types";
 
 /**
  * A styled corner as a scroll-driven "camera move": the corner opens wide, then each scroll step
- * glides the view toward one of its pieces (zoom + pan on the still image) and shows that piece's card,
+ * glides the view toward one of its pieces (zoom + pan on the still image), traces that piece's outline
+ * and shows its label,
  * and finally pulls back out with the whole-corner call to action.
  *
  * Playback is eased like the hero film: the view glides toward the scroll position.
@@ -20,9 +21,12 @@ const EASE_MS = 190; // how softly the view follows the scroll
 const TRAVEL = 0.42; // share of each step spent moving; the rest holds on the piece
 
 type Frame = { s: number; x: number; y: number }; // scale and translation (px) of the camera layer
-/** Where a piece ends up on screen once the camera has settled on it, and its size (px). */
-type Spot = { x: number; y: number; rx: number; ry: number };
-export type Framing = { zoom: number; /** Size of the piece in % of the image. */ w: number; h: number };
+export type Framing = {
+  /** How close the camera goes (bigger pieces need less). */
+  zoom: number;
+  /** The piece's outline as an SVG path in image pixels; drawn around it while the camera rests there. */
+  outline?: string;
+};
 
 // Quick, decisive move with a soft start and landing.
 const glide = (t: number) => (t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2);
@@ -32,12 +36,15 @@ export function VibeJourney({
   corner,
   ratio = 1246 / 1120,
   framing = {},
+  size = [1672, 941],
 }: {
   corner: VibeCorner;
   /** Width / height of the corner image. */
   ratio?: number;
-  /** Per product slug: how close the camera goes (bigger pieces need less) and how big the piece is, for the focus highlight. */
+  /** Per product slug: camera zoom and the outline to highlight. */
   framing?: Record<string, Framing>;
+  /** Pixel size of the corner image (the outlines' coordinate space). */
+  size?: [number, number];
 }) {
   const stops = useMemo(() => (corner.items ?? []).filter((it) => it.product).slice(0, MAX_STOPS), [corner.items]);
   const steps = stops.length + 2; // wide opening + each piece + wide ending
@@ -46,7 +53,6 @@ export function VibeJourney({
   const camRef = useRef<HTMLDivElement>(null);
   const plateRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  const [spots, setSpots] = useState<Spot[]>([]);
 
   useEffect(() => {
     const section = sectionRef.current!;
@@ -74,23 +80,19 @@ export function VibeJourney({
       // The piece lands in the middle of the screen; its label sits small in the bottom corner.
       const aim = { x: W * 0.5, y: H * (phone ? 0.42 : 0.48) };
       const wide: Frame = { s: 1, x: 0, y: 0 };
-      const found: Spot[] = [];
       frames = [
         wide,
         ...stops.map((it) => {
-          const f = framing[it.product!.slug] ?? { zoom: 1.6, w: 22, h: 30 };
-          const zoom = f.zoom * (phone ? 1.15 : 1);
+          const zoom = (framing[it.product!.slug]?.zoom ?? 1.6) * (phone ? 1.15 : 1);
           const px = ox + (Number(it.x) / 100) * cover.w;
           const py = oy + (Number(it.y) / 100) * cover.h;
           // Keep the photo covering the stage: never pan past its edges.
           const x = clamp(aim.x - zoom * px, W - zoom * (ox + cover.w), -zoom * ox);
           const y = clamp(aim.y - zoom * py, H - zoom * (oy + cover.h), -zoom * oy);
-          found.push({ x: x + zoom * px, y: y + zoom * py, rx: (f.w / 100) * cover.w * zoom * 0.5, ry: (f.h / 100) * cover.h * zoom * 0.5 });
           return { s: zoom, x, y };
         }),
         wide,
       ];
-      setSpots(found);
       render(shown);
     }
 
@@ -154,36 +156,37 @@ export function VibeJourney({
         <div ref={camRef} className="absolute inset-0 origin-top-left will-change-transform">
           <div ref={plateRef} className="absolute">
             <Image src={img(corner.image, 2400)} alt={`${corner.name} corner`} fill priority sizes="180vw" className="object-cover" />
+            {/* Highlight: the active piece's outline draws itself in a fine glowing line; nothing else changes */}
+            <svg aria-hidden viewBox={`0 0 ${size[0]} ${size[1]}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
+              {stops.map((it) => {
+                const d = framing[it.product!.slug]?.outline;
+                if (!d) return null;
+                const on = stop?.id === it.id;
+                return (
+                  <path
+                    key={it.id}
+                    d={d}
+                    pathLength={1}
+                    fill="none"
+                    stroke="#fffdf8"
+                    strokeWidth={2}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                    strokeDasharray={1}
+                    strokeDashoffset={on ? 0 : 1}
+                    className={cx(
+                      "[filter:drop-shadow(0_0_5px_rgba(255,244,220,0.95))_drop-shadow(0_0_1.5px_rgba(60,45,30,0.55))] motion-reduce:transition-none",
+                      on
+                        ? "opacity-100 [transition:stroke-dashoffset_1.3s_cubic-bezier(0.22,1,0.36,1)_0.25s,opacity_0.3s_0.25s]"
+                        : "opacity-0 [transition:opacity_0.3s,stroke-dashoffset_0s_0.3s]",
+                    )}
+                  />
+                );
+              })}
+            </svg>
           </div>
         </div>
-
-        {/* Highlight: fine corner marks frame the piece and a soft light falls on it; nothing else in the room changes */}
-        {stops.map((it, i) => {
-          const sp = spots[i];
-          if (!sp) return null;
-          const on = stop?.id === it.id;
-          const pad = 14;
-          const box = { left: sp.x - sp.rx - pad, top: sp.y - sp.ry - pad, width: (sp.rx + pad) * 2, height: (sp.ry + pad) * 2 };
-          const mark = "absolute h-6 w-6 border-white drop-shadow-[0_1px_3px_rgba(43,40,37,0.55)] md:h-8 md:w-8";
-          return (
-            <div
-              key={it.id}
-              aria-hidden
-              className={cx(
-                "pointer-events-none absolute transition-[opacity,transform] ease-lux",
-                on ? "scale-100 opacity-100 delay-300 duration-[900ms]" : "scale-[1.06] opacity-0 duration-300",
-              )}
-              style={box}
-            >
-              {/* soft light on the piece */}
-              <span className="absolute -inset-[12%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(255,250,240,0.34),rgba(255,250,240,0))] mix-blend-soft-light" />
-              <span className={cx(mark, "left-0 top-0 rounded-tl-[10px] border-l-[1.5px] border-t-[1.5px]")} />
-              <span className={cx(mark, "right-0 top-0 rounded-tr-[10px] border-r-[1.5px] border-t-[1.5px]")} />
-              <span className={cx(mark, "bottom-0 left-0 rounded-bl-[10px] border-b-[1.5px] border-l-[1.5px]")} />
-              <span className={cx(mark, "bottom-0 right-0 rounded-br-[10px] border-b-[1.5px] border-r-[1.5px]")} />
-            </div>
-          );
-        })}
 
         {/* Opening and ending cards (wide view) */}
         <div
