@@ -1,32 +1,122 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getCategories, getCorners, getProducts, getRatings } from "@/lib/data";
+import { getCorners, getProducts } from "@/lib/data";
 import { VibeGrid } from "@/components/home/VibeGrid";
-import { ProductCard } from "@/components/store/ProductCard";
 import { HeroScroll } from "@/components/home/HeroScroll";
-import { img } from "@/lib/utils";
+import { cx, img, inr } from "@/lib/utils";
 
-const STORY = "https://images.unsplash.com/photo-1774477178005-bff823e43be8";
-const EDIT = "https://images.unsplash.com/photo-1618220179428-22790b461013";
 const SPACES = "https://images.unsplash.com/photo-1564078516393-cf04bd966897";
+const COLLECTION_SIZE = 5;
+const TONES = ["bg-ivory", "bg-[#efeae2]", "bg-stone-100/60"];
 
+/**
+ * Homepage as a collection launch: the hero film, then each piece of the first collection in its own
+ * full section (01 / 05 …), then Shop by Vibe. No product grids.
+ */
 export default async function Home() {
-  const [categories, featured, ratings, corners] = await Promise.all([
-    getCategories(),
-    getProducts({ featured: true, limit: 8 }),
-    getRatings(),
-    getCorners(),
-  ]);
+  const [products, corners] = await Promise.all([getProducts({ limit: 40 }), getCorners()]);
+
+  // The real launch pieces; until all five exist, sample lighting pieces fill the remaining places.
+  const real = products.filter((p) => !p.is_demo);
+  const fill = products.filter((p) => p.is_demo && p.category?.slug === "lighting");
+  const collection = [...real, ...fill].slice(0, COLLECTION_SIZE);
+  const total = String(collection.length).padStart(2, "0");
 
   return (
     <>
       {/* Hero: scroll-scrubbed walk through a home */}
       <HeroScroll />
 
+      {/* Introduction + index of the collection */}
+      <section className="container-lux grid gap-12 py-24 md:py-32 lg:grid-cols-12 lg:gap-16">
+        <div className="lg:col-span-7">
+          <p className="eyebrow">The first collection</p>
+          <h2 className="display mt-5 text-[clamp(2.75rem,6vw,5.5rem)]">
+            {collection.length === 5 ? "Five" : collection.length} pieces.
+            <br />
+            Made to order.
+          </h2>
+        </div>
+        <div className="lg:col-span-5 lg:pt-4">
+          <p className="text-stone-600 font-light leading-relaxed">
+            A small, considered collection from the designers behind Atmosfere Spaces. Each piece is made for you, in the wood, polish and fabric you
+            choose.
+          </p>
+          <ol className="mt-8 border-t border-stone-200">
+            {collection.map((p, i) => (
+              <li key={p.id} className="border-b border-stone-200">
+                <a href={`#piece-${i + 1}`} className="group flex items-baseline gap-5 py-3.5">
+                  <span className="w-7 text-[0.65rem] tracking-[0.24em] text-stone-400">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="flex-1 font-display text-xl transition-transform duration-500 group-hover:translate-x-1">{p.name}</span>
+                  <ArrowRight size={14} className="rotate-90 text-stone-400 transition-colors group-hover:text-ink" />
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* One full section per piece */}
+      {collection.map((p, i) => {
+        const flip = i % 2 === 1;
+        return (
+          <section key={p.id} id={`piece-${i + 1}`} className={cx("scroll-mt-[var(--header-height)]", TONES[i % TONES.length])}>
+            <div className="container-lux grid items-center gap-10 py-16 md:py-24 lg:min-h-[92svh] lg:grid-cols-12 lg:gap-16">
+              <Link
+                href={`/products/${p.slug}`}
+                className={cx("group relative block aspect-[4/3] overflow-hidden rounded-[18px] bg-stone-100 lg:col-span-7 lg:aspect-auto lg:h-[min(72svh,760px)]", flip && "lg:order-2")}
+              >
+                <Image
+                  src={img(p.images[0], 2000)}
+                  alt={p.name}
+                  fill
+                  sizes="(min-width:1024px) 58vw, 100vw"
+                  className="object-cover transition-transform duration-[1600ms] ease-lux group-hover:scale-[1.04]"
+                />
+              </Link>
+
+              <div className={cx("lg:col-span-5", flip ? "lg:order-1 lg:pr-6" : "lg:pl-6")}>
+                <p className="flex items-center gap-4 text-[0.68rem] tracking-[0.28em] uppercase text-stone-600">
+                  <span className="font-display text-2xl tracking-normal text-ink">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="h-px w-10 bg-stone-400" />
+                  <span>{total}</span>
+                </p>
+                {p.category && <p className="eyebrow mt-8">{p.category.name}</p>}
+                <h3 className="display mt-4 text-[clamp(2.5rem,4.6vw,4.25rem)]">{p.name}</h3>
+                {p.short_description && <p className="mt-6 max-w-md text-stone-600 font-light leading-relaxed">{p.short_description}</p>}
+
+                <dl className="mt-8 max-w-md divide-y divide-stone-400/30 border-y border-stone-400/30 text-sm">
+                  {(
+                    [
+                      ["Materials", p.materials],
+                      ["Size", p.dimensions],
+                    ] as const
+                  )
+                    .filter(([, v]) => v)
+                    .map(([k, v]) => (
+                      <div key={k} className="flex gap-6 py-3">
+                        <dt className="w-24 shrink-0 text-[0.65rem] tracking-[0.2em] uppercase text-stone-600">{k}</dt>
+                        <dd className="font-light">{v}</dd>
+                      </div>
+                    ))}
+                </dl>
+
+                <div className="mt-10 flex flex-wrap items-center gap-6">
+                  <Link href={`/products/${p.slug}`} className="btn btn-dark">
+                    Discover the piece <ArrowRight size={14} />
+                  </Link>
+                  <span className="font-display text-2xl">{p.is_coming_soon ? "Coming soon" : inr(p.price)}</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      })}
+
       {/* Shop by Vibe */}
       {corners.length > 0 && (
-        <section className="container-lux pb-12 pt-24 md:pb-16 md:pt-32">
+        <section className="container-lux py-24 md:py-32">
           <div className="grid items-end gap-6 md:grid-cols-12">
             <div className="md:col-span-7">
               <p className="eyebrow">Shop by Vibe</p>
@@ -44,89 +134,6 @@ export default async function Home() {
           </div>
         </section>
       )}
-
-      {/* Categories */}
-      <section className="container-lux pb-24 pt-12 md:pb-32 md:pt-16">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <p className="eyebrow">Shop by category</p>
-            <h2 className="display mt-4 text-[clamp(2rem,4vw,3.25rem)]">Begin with a corner.</h2>
-          </div>
-          <Link href="/shop" className="link-underline">
-            View everything <ArrowRight size={14} />
-          </Link>
-        </div>
-        <div className="mt-14 grid grid-cols-2 gap-4 md:grid-cols-5">
-          {categories.map((c, i) => (
-            <Link key={c.id} href={`/shop?category=${c.slug}`} className={`group block img-zoom ${i === 0 ? "col-span-2 md:col-span-1" : ""}`}>
-              <div className="relative aspect-[3/4] overflow-hidden rounded-[18px] bg-stone-100">
-                {c.image_url && <Image src={img(c.image_url, 900)} alt={c.name} fill sizes={i === 0 ? "(min-width:768px) 20vw, 100vw" : "(min-width:768px) 20vw, 50vw"} className="object-cover" />}
-              </div>
-              <h3 className="display mt-4 text-2xl">{c.name}</h3>
-              {c.description && <p className="mt-1 text-xs text-stone-600 font-light">{c.description}</p>}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Story */}
-      <section className="container-lux grid items-center gap-12 pb-24 md:grid-cols-2 md:gap-20 md:pb-32">
-        <div className="relative aspect-[5/4] overflow-hidden rounded-[18px] shadow-[0_30px_60px_-30px_rgba(31,29,26,0.35)]">
-          <Image src={img(STORY, 1600)} alt="A softly lit corner with a lounge chair and arc lamp" fill sizes="(min-width:768px) 50vw, 100vw" className="object-cover" />
-        </div>
-        <div className="max-w-lg">
-          <p className="eyebrow">The Living edit</p>
-          <h2 className="display mt-4 text-[clamp(2rem,3.6vw,3rem)]">Chosen by designers, not algorithms.</h2>
-          <p className="mt-6 text-stone-600 font-light leading-relaxed">
-            Every piece in Atmosfere Living is something we would specify for a client&apos;s home. We work directly with makers across India —
-            potters in Khurja, weavers in Bhadohi, joiners in Jodhpur — and pair their craft with a few carefully sourced icons.
-          </p>
-          <p className="mt-4 text-stone-600 font-light leading-relaxed">
-            The result is a small, considered collection that works together, so styling a room feels less like shopping and more like finishing a thought.
-          </p>
-          <Link href="/shop" className="link-underline mt-10">
-            Explore the edit <ArrowRight size={14} />
-          </Link>
-        </div>
-      </section>
-
-      {/* Featured */}
-      <section className="bg-stone-100/60 py-24 md:py-32">
-        <div className="container-lux">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <p className="eyebrow">Featured</p>
-              <h2 className="display mt-4 text-[clamp(2rem,4vw,3.25rem)]">Pieces we keep coming back to.</h2>
-            </div>
-            <Link href="/shop" className="link-underline">
-              Shop all <ArrowRight size={14} />
-            </Link>
-          </div>
-          <div className="mt-14 grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-3 lg:grid-cols-4">
-            {featured.map((p, i) => (
-              <ProductCard key={p.id} product={p} rating={ratings[p.id]} priority={i < 4} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Edit banner */}
-      <section className="container-lux grid items-center gap-12 py-24 md:grid-cols-12 md:py-32">
-        <div className="md:col-span-5 md:order-2 md:pl-10">
-          <p className="eyebrow">Styling notes</p>
-          <h2 className="display mt-4 text-[clamp(2rem,3.6vw,3rem)]">Warm wood, soft light, one bold colour.</h2>
-          <p className="mt-6 text-stone-600 font-light leading-relaxed">
-            Our favourite living rooms start with a calm base and a single confident accent — a terracotta sofa, a copper pendant, a mustard chair.
-            Build around it with texture rather than more colour.
-          </p>
-          <Link href="/shop?category=furniture" className="link-underline mt-10">
-            Shop furniture <ArrowRight size={14} />
-          </Link>
-        </div>
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[18px] md:col-span-7 md:order-1">
-          <Image src={img(EDIT, 1800)} alt="A warm living room with a statement chair" fill sizes="(min-width:768px) 58vw, 100vw" className="object-cover" />
-        </div>
-      </section>
 
       {/* Spaces CTA */}
       <section className="container-lux pb-24 md:pb-32">
