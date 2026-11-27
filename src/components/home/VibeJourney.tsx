@@ -16,11 +16,13 @@ import type { VibeCorner } from "@/lib/types";
  */
 const MAX_STOPS = 4; // pieces visited
 const STEP_VH = 85; // scroll distance per stop
-const EASE_MS = 140;
+const EASE_MS = 190; // how softly the view follows the scroll
+const TRAVEL = 0.42; // share of each step spent moving; the rest holds on the piece
 
 type Frame = { s: number; x: number; y: number }; // scale and translation (px) of the camera layer
 
-const smooth = (t: number) => t * t * (3 - 2 * t);
+// Quick, decisive move with a soft start and landing.
+const glide = (t: number) => (t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2);
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 export function VibeJourney({
@@ -89,15 +91,15 @@ export function VibeJourney({
     function render(p: number) {
       const pos = p * (frames.length - 1);
       const i = Math.min(frames.length - 2, Math.floor(pos));
-      // Travel during the first 65% of a step, then hold on the piece.
-      const t = smooth(clamp((pos - i) / 0.65, 0, 1));
+      // Hold on the current view, then move to the next one in the last part of the step.
+      const t = glide(clamp((pos - i - (1 - TRAVEL)) / TRAVEL, 0, 1));
       const a = frames[i];
       const b = frames[i + 1];
       const s = a.s + (b.s - a.s) * t;
       const x = a.x + (b.x - a.x) * t;
       const y = a.y + (b.y - a.y) * t;
       cam.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
-      const nearest = t > 0.55 ? i + 1 : i;
+      const nearest = t > 0.5 ? i + 1 : i;
       if (nearest !== current) {
         current = nearest;
         setActive(nearest);
