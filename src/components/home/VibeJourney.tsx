@@ -17,14 +17,23 @@ import type { VibeCorner } from "@/lib/types";
 const MAX_STOPS = 4; // pieces visited
 const STEP_VH = 85; // scroll distance per stop
 const EASE_MS = 140;
-const IMAGE_RATIO = 1246 / 1120;
 
 type Frame = { s: number; x: number; y: number }; // scale and translation (px) of the camera layer
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-export function VibeJourney({ corner }: { corner: VibeCorner }) {
+export function VibeJourney({
+  corner,
+  ratio = 1246 / 1120,
+  zooms = {},
+}: {
+  corner: VibeCorner;
+  /** Width / height of the corner image. */
+  ratio?: number;
+  /** How close the camera goes to each piece, by product slug (bigger pieces need less). Default 1.75. */
+  zooms?: Record<string, number>;
+}) {
   const stops = useMemo(() => (corner.items ?? []).filter((it) => it.product).slice(0, MAX_STOPS), [corner.items]);
   const steps = stops.length + 2; // wide opening + each piece + wide ending
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -50,19 +59,19 @@ export function VibeJourney({ corner }: { corner: VibeCorner }) {
     function layout() {
       const W = stage.clientWidth;
       const H = stage.clientHeight;
-      const cover = W / H > IMAGE_RATIO ? { w: W, h: W / IMAGE_RATIO } : { w: H * IMAGE_RATIO, h: H };
+      const cover = W / H > ratio ? { w: W, h: W / ratio } : { w: H * ratio, h: H };
       const ox = (W - cover.w) / 2;
       const oy = (H - cover.h) / 2;
       Object.assign(plate.style, { left: `${ox}px`, top: `${oy}px`, width: `${cover.w}px`, height: `${cover.h}px` });
 
       const phone = W < 768;
-      const zoom = phone ? 2.1 : 1.75;
       // Where a piece should land on screen: left of centre on desktop (its card sits on the right), upper half on phones.
       const aim = phone ? { x: W * 0.5, y: H * 0.36 } : { x: W * 0.38, y: H * 0.52 };
       const wide: Frame = { s: 1, x: 0, y: 0 };
       frames = [
         wide,
         ...stops.map((it) => {
+          const zoom = (zooms[it.product!.slug] ?? 1.75) * (phone ? 1.2 : 1);
           const px = ox + (Number(it.x) / 100) * cover.w;
           const py = oy + (Number(it.y) / 100) * cover.h;
           return {
@@ -124,7 +133,8 @@ export function VibeJourney({ corner }: { corner: VibeCorner }) {
       window.removeEventListener("resize", layout);
       window.removeEventListener("scroll", onScroll);
     };
-  }, [stops]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- zooms is a static config object
+  }, [stops, ratio]);
 
   const ending = active === steps - 1;
   const stop = active > 0 && !ending ? stops[active - 1] : null;

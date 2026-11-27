@@ -5,6 +5,7 @@ import { HeroScroll } from "@/components/home/HeroScroll";
 import { FullBleed } from "@/components/home/FullBleed";
 import { VibeJourney } from "@/components/home/VibeJourney";
 import { img, inr } from "@/lib/utils";
+import type { VibeCorner } from "@/lib/types";
 
 const SPACES = "https://images.unsplash.com/photo-1564078516393-cf04bd966897";
 const COLLECTION_SIZE = 5;
@@ -23,6 +24,32 @@ const SHOWCASE: Record<string, { image?: string; position?: string }> = {
 };
 
 /**
+ * The corner used for the homepage camera move, with its wide image and where each piece sits in it
+ * (x / y in % of the image, zoom = how close the camera goes). Kept here until the corner's own
+ * image and dots are updated in Admin → Shop by Vibe.
+ */
+const JOURNEY = {
+  slug: "coastal",
+  image: "/vibes/coastal-wide.webp",
+  ratio: 1672 / 941,
+  stops: {
+    "cane-chaise-lounge": { x: 54, y: 68, zoom: 1.3 },
+    "atelier-task-lamp": { x: 24, y: 48, zoom: 1.45 },
+    "console-frame-set": { x: 51, y: 24, zoom: 1.6 },
+    "marigold-linen-cushion": { x: 45, y: 62, zoom: 2.3 },
+  } as Record<string, { x: number; y: number; zoom: number }>,
+};
+
+function journeyCorner(corners: VibeCorner[]): VibeCorner | undefined {
+  const c = corners.find((x) => x.slug === JOURNEY.slug);
+  if (!c) return corners[0];
+  const items = (c.items ?? [])
+    .filter((it) => it.product && JOURNEY.stops[it.product.slug])
+    .map((it) => ({ ...it, ...JOURNEY.stops[it.product!.slug] }));
+  return { ...c, image: JOURNEY.image, items };
+}
+
+/**
  * Homepage as a collection launch: the hero film, then full-bleed sections —
  * one per piece (01 / 05 …), then the styled corner and Atmosfere Spaces. No product grids.
  */
@@ -34,7 +61,7 @@ export default async function Home() {
   const fill = products.filter((p) => p.is_demo && p.category?.slug === "lighting");
   const collection = [...real, ...fill].slice(0, COLLECTION_SIZE);
   const total = String(collection.length).padStart(2, "0");
-  const vibe = corners[0];
+  const vibe = journeyCorner(corners);
 
   return (
     <>
@@ -42,7 +69,7 @@ export default async function Home() {
       <HeroScroll />
 
       {/* Shop by Vibe: scroll-driven camera move through one styled corner */}
-      {vibe && <VibeJourney corner={vibe} />}
+      {vibe && <VibeJourney corner={vibe} ratio={JOURNEY.ratio} zooms={Object.fromEntries(Object.entries(JOURNEY.stops).map(([k, v]) => [k, v.zoom]))} />}
 
       {/* Full-bleed: every piece fills the screen; each new one slides up over the last */}
       <div>
