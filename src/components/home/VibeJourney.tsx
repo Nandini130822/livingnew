@@ -157,22 +157,31 @@ export function VibeJourney({
           </div>
         </div>
 
-        {/* Focus: while the camera rests on a piece, everything around it softens and lightens, so the piece stands out */}
+        {/* Highlight: fine corner marks frame the piece and a soft light falls on it; nothing else in the room changes */}
         {stops.map((it, i) => {
           const sp = spots[i];
           if (!sp) return null;
           const on = stop?.id === it.id;
-          const hole = `radial-gradient(ellipse ${(sp.rx * 1.75).toFixed(0)}px ${(sp.ry * 1.75).toFixed(0)}px at ${sp.x.toFixed(0)}px ${sp.y.toFixed(0)}px, transparent 58%, #000 100%)`;
+          const pad = 14;
+          const box = { left: sp.x - sp.rx - pad, top: sp.y - sp.ry - pad, width: (sp.rx + pad) * 2, height: (sp.ry + pad) * 2 };
+          const mark = "absolute h-6 w-6 border-white drop-shadow-[0_1px_3px_rgba(43,40,37,0.55)] md:h-8 md:w-8";
           return (
             <div
               key={it.id}
               aria-hidden
               className={cx(
-                "pointer-events-none absolute inset-0 bg-ivory/45 backdrop-blur-[5px] backdrop-saturate-[0.7] transition-opacity ease-lux",
-                on ? "opacity-100 delay-300 duration-[900ms]" : "opacity-0 duration-300",
+                "pointer-events-none absolute transition-[opacity,transform] ease-lux",
+                on ? "scale-100 opacity-100 delay-300 duration-[900ms]" : "scale-[1.06] opacity-0 duration-300",
               )}
-              style={{ maskImage: hole, WebkitMaskImage: hole }}
-            />
+              style={box}
+            >
+              {/* soft light on the piece */}
+              <span className="absolute -inset-[12%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(255,250,240,0.34),rgba(255,250,240,0))] mix-blend-soft-light" />
+              <span className={cx(mark, "left-0 top-0 rounded-tl-[10px] border-l-[1.5px] border-t-[1.5px]")} />
+              <span className={cx(mark, "right-0 top-0 rounded-tr-[10px] border-r-[1.5px] border-t-[1.5px]")} />
+              <span className={cx(mark, "bottom-0 left-0 rounded-bl-[10px] border-b-[1.5px] border-l-[1.5px]")} />
+              <span className={cx(mark, "bottom-0 right-0 rounded-br-[10px] border-b-[1.5px] border-r-[1.5px]")} />
+            </div>
           );
         })}
 
