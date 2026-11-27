@@ -33,10 +33,10 @@ const JOURNEY = {
   image: "/vibes/coastal-wide.webp",
   ratio: 1672 / 941,
   stops: {
-    "cane-chaise-lounge": { x: 54, y: 68, zoom: 1.3 },
-    "atelier-task-lamp": { x: 24, y: 48, zoom: 1.45 },
-    "console-frame-set": { x: 51, y: 24, zoom: 1.6 },
-    "marigold-linen-cushion": { x: 45, y: 62, zoom: 2.3 },
+    "cane-chaise-lounge": { x: 54, y: 66, zoom: 1.2 },
+    "atelier-task-lamp": { x: 24, y: 44, zoom: 1.15 },
+    "console-frame-set": { x: 51, y: 26, zoom: 1.45 },
+    "marigold-linen-cushion": { x: 45, y: 62, zoom: 1.8 },
   } as Record<string, { x: number; y: number; zoom: number }>,
 };
 

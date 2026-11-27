@@ -65,13 +65,13 @@ export function VibeJourney({
       Object.assign(plate.style, { left: `${ox}px`, top: `${oy}px`, width: `${cover.w}px`, height: `${cover.h}px` });
 
       const phone = W < 768;
-      // Where a piece should land on screen: left of centre on desktop (its card sits on the right), upper half on phones.
-      const aim = phone ? { x: W * 0.5, y: H * 0.36 } : { x: W * 0.38, y: H * 0.52 };
+      // The piece lands in the middle of the screen; its label sits small in the bottom corner.
+      const aim = { x: W * 0.5, y: H * (phone ? 0.42 : 0.48) };
       const wide: Frame = { s: 1, x: 0, y: 0 };
       frames = [
         wide,
         ...stops.map((it) => {
-          const zoom = (zooms[it.product!.slug] ?? 1.75) * (phone ? 1.2 : 1);
+          const zoom = (zooms[it.product!.slug] ?? 1.6) * (phone ? 1.15 : 1);
           const px = ox + (Number(it.x) / 100) * cover.w;
           const py = oy + (Number(it.y) / 100) * cover.h;
           return {
@@ -138,7 +138,6 @@ export function VibeJourney({
 
   const ending = active === steps - 1;
   const stop = active > 0 && !ending ? stops[active - 1] : null;
-  const card = "absolute inset-x-[var(--gutter)] bottom-6 md:inset-x-auto md:bottom-auto md:right-[var(--gutter)] md:top-1/2 md:w-[26rem] md:-translate-y-1/2";
 
   return (
     <div ref={sectionRef} className="relative bg-stone-100" style={{ height: `${steps * STEP_VH + 100}vh` }}>
@@ -153,15 +152,15 @@ export function VibeJourney({
         {/* Opening and ending cards (wide view) */}
         <div
           className={cx(
-            "absolute inset-x-[var(--gutter)] bottom-6 max-w-[34rem] rounded-[18px] bg-ivory/90 p-6 shadow-[0_30px_60px_-30px_rgba(43,40,37,0.45)] backdrop-blur-md transition-[opacity,transform] duration-700 ease-lux md:bottom-12 md:p-9",
+            "absolute bottom-5 left-[var(--gutter)] w-[min(24rem,calc(100%-2*var(--gutter)))] rounded-[18px] bg-ivory/90 p-5 shadow-[0_30px_60px_-30px_rgba(43,40,37,0.45)] backdrop-blur-md transition-[opacity,transform] duration-700 ease-lux md:bottom-8 md:p-7",
             active === 0 || ending ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0",
           )}
         >
           <p className="eyebrow">Shop by Vibe</p>
-          <h2 className="display mt-4 text-[clamp(2rem,3.6vw,3.5rem)]">{corner.name}</h2>
-          {corner.tagline && <p className="mt-3 text-sm text-stone-600 font-light leading-relaxed md:text-base">{corner.tagline}</p>}
+          <h2 className="display mt-3 text-[clamp(1.75rem,2.6vw,2.5rem)]">{corner.name}</h2>
+          {corner.tagline && <p className="mt-2 text-sm text-stone-600 font-light">{corner.tagline}</p>}
           {ending ? (
-            <Link href={`/vibes/${corner.slug}`} className="btn btn-dark mt-6">
+            <Link href={`/vibes/${corner.slug}`} className="btn btn-dark mt-5 !min-h-11">
               Shop the entire corner <ArrowRight size={14} />
             </Link>
           ) : (
@@ -171,43 +170,33 @@ export function VibeJourney({
           )}
         </div>
 
-        {/* One card per piece; only the active one shows */}
+        {/* One small label per piece, tucked in the corner so the piece itself stays in view */}
         {stops.map((it, i) => {
           const p = it.product!;
           const price = priceWithOptions(p.price, p.options, initialChoices(p.options, it.default_options));
           const on = stop?.id === it.id;
           return (
-            <div
+            <Link
               key={it.id}
+              href={`/products/${p.slug}`}
               aria-hidden={!on}
+              tabIndex={on ? 0 : -1}
               className={cx(
-                card,
-                "rounded-[18px] bg-ivory/92 p-5 shadow-[0_30px_60px_-30px_rgba(43,40,37,0.45)] backdrop-blur-md transition-[opacity,transform] duration-700 ease-lux md:p-7",
-                on ? "opacity-100 md:translate-x-0" : "pointer-events-none opacity-0 md:translate-x-6",
+                "group absolute bottom-5 right-[var(--gutter)] flex max-w-[calc(100%-2*var(--gutter))] items-center gap-4 rounded-full bg-ivory/92 py-2.5 pl-5 pr-2.5 shadow-[0_20px_40px_-20px_rgba(43,40,37,0.45)] backdrop-blur-md transition-[opacity,transform] duration-700 ease-lux md:bottom-8",
+                on ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0",
               )}
             >
-              <p className="flex items-center gap-4 text-[0.68rem] tracking-[0.28em] uppercase text-stone-600">
-                <span className="font-display text-2xl tracking-normal text-ink">{String(i + 1).padStart(2, "0")}</span>
-                <span className="h-px w-10 bg-stone-400" />
-                <span>{String(stops.length).padStart(2, "0")}</span>
-                {p.category && <span className="ml-auto text-accent">{p.category.name}</span>}
-              </p>
-              <div className="mt-5 flex gap-4">
-                <span className="relative hidden h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-stone-100 sm:block">
-                  <Image src={img(p.images[0], 300)} alt="" fill sizes="80px" className="object-cover" />
-                </span>
-                <div>
-                  <h3 className="display text-2xl md:text-3xl">{p.name}</h3>
-                  {p.short_description && <p className="mt-2 line-clamp-2 text-sm text-stone-600 font-light">{p.short_description}</p>}
-                </div>
-              </div>
-              <div className="mt-5 flex items-center justify-between gap-4 border-t border-stone-200 pt-5">
-                <Link href={`/products/${p.slug}`} tabIndex={on ? 0 : -1} className="btn btn-dark !min-h-11">
-                  View piece <ArrowRight size={14} />
-                </Link>
-                <span className="font-display text-2xl">{p.is_coming_soon ? "Coming soon" : inr(price)}</span>
-              </div>
-            </div>
+              <span className="text-[0.62rem] tracking-[0.2em] text-stone-400">
+                {String(i + 1).padStart(2, "0")}/{String(stops.length).padStart(2, "0")}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate font-display text-base leading-tight md:text-lg">{p.name}</span>
+                <span className="block text-xs text-stone-600">{p.is_coming_soon ? "Coming soon" : inr(price)}</span>
+              </span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-ivory transition-transform duration-500 group-hover:translate-x-0.5">
+                <ArrowRight size={14} />
+              </span>
+            </Link>
           );
         })}
 
