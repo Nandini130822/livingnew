@@ -6,7 +6,7 @@ import { FullBleed } from "@/components/home/FullBleed";
 import { CollectionBento } from "@/components/home/CollectionBento";
 import { VibeJourney, type Framing } from "@/components/home/VibeJourney";
 import { img } from "@/lib/utils";
-import type { VibeCorner } from "@/lib/types";
+import type { Product, VibeCorner } from "@/lib/types";
 
 const SPACES = "https://images.unsplash.com/photo-1564078516393-cf04bd966897";
 const COLLECTION_SIZE = 5;
@@ -43,9 +43,18 @@ const JOURNEY = {
   } as Record<string, { x: number; y: number } & Framing>,
 };
 
-function journeyCorner(corners: VibeCorner[]): VibeCorner | undefined {
+function journeyCorner(corners: VibeCorner[], products: Product[]): VibeCorner | undefined {
   const c = corners.find((x) => x.slug === JOURNEY.slug);
-  if (!c) return corners[0];
+  if (!c) {
+    if (corners[0]) return corners[0];
+    // No corners from the database (not connected yet): build the corner from the catalogue so the section still shows.
+    const items = Object.entries(JOURNEY.stops).flatMap(([slug, stop], i) => {
+      const product = products.find((p) => p.slug === slug);
+      return product ? [{ id: `j${i}`, corner_id: "journey", product_id: product.id, x: stop.x, y: stop.y, default_options: {}, sort_order: i, product }] : [];
+    });
+    if (!items.length) return undefined;
+    return { id: "journey", name: "Coastal", slug: JOURNEY.slug, tagline: "Breezy blues and sand-washed texture.", story: null, image: JOURNEY.image, sort_order: 0, is_active: true, created_at: "", items };
+  }
   const items = (c.items ?? [])
     .filter((it) => it.product && JOURNEY.stops[it.product.slug])
     .map((it) => ({ ...it, ...JOURNEY.stops[it.product!.slug] }));
@@ -63,7 +72,7 @@ export default async function Home() {
   const real = products.filter((p) => !p.is_demo);
   const fill = products.filter((p) => p.is_demo && p.category?.slug === "lighting");
   const collection = [...real, ...fill].slice(0, COLLECTION_SIZE);
-  const vibe = journeyCorner(corners);
+  const vibe = journeyCorner(corners, products);
 
   return (
     <>
